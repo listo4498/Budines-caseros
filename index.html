@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="es" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sofi's — Budines caseros hechos a mano</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Great Vibes (script), Fredoka (rounded headings), Quicksand (body) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Great+Vibes&family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brandRed: '#991b1b',
+                        brandRedDark: '#8b1e1e',
+                        brandCream: '#fffbf0',
+                        brandCreamCard: '#fff5ee',
+                        brandCreamDark: '#f8ecd4',
+                        brandGold: '#c9972b',
+                        brandGoldHover: '#a67c22',
+                        brandGoldLight: '#e5c55b',
+                        brandPine: '#2e5a36',
+                        brandTerracotta: '#eab5aa',
+                    },
+                    fontFamily: {
+                        script: ['"Great Vibes"', 'cursive'],
+                        display: ['"Fredoka"', 'sans-serif'],
+                        body: ['"Quicksand"', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Checkered red-and-cream frame for "Los más pedidos" */
+        .checkered-frame {
+            background-color: #fffbf0;
+            background-image:
+                linear-gradient(45deg, #991b1b 25%, transparent 25%),
+                linear-gradient(-45deg, #991b1b 25%, transparent 25%),
+                linear-gradient(45deg, transparent 75%, #991b1b 75%),
+                linear-gradient(-45deg, transparent 75%, #991b1b 75%);
+            background-size: 40px 40px;
+            background-position: 0 0, 0 20px, 20px -20px, -20px 0px;
+        }
+
+        /* Subtle card hover */
+        .cake-card {
+            transition: transform 0.25s ease, box-shadow 0.25s ease;
+        }
+        .cake-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 22px -8px rgba(139, 30, 30, 0.16);
+        }
+
+        /* Infinite horizontal filmstrip / marquee ribbon */
+        @keyframes filmstrip-scroll {
+            0% { transform: translate3d(0, 0, 0); }
+            100% { transform: translate3d(-50%, 0, 0); }
+        }
+        .filmstrip-track {
+            display: flex;
+            width: max-content;
+            animation: filmstrip-scroll 30s linear infinite;
+            will-change: transform;
+        }
+        .filmstrip-wrapper:hover .filmstrip-track,
+        .filmstrip-wrapper:focus-within .filmstrip-track,
+        .filmstrip-wrapper.is-paused .filmstrip-track {
+            animation-play-state: paused;
+        }
+
+        /* Classic red-and-cream bakery striped awning */
+        .striped-awning {
+            height: 28px;
+            background: repeating-linear-gradient(
+                90deg,
+                #8b1e1e 0px,
+                #8b1e1e 28px,
+                #fffbf0 28px,
+                #fffbf0 56px
+            );
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.18);
+        }
+
+        /* Subtle golden diamond sparkle animation */
+        @keyframes soft-sparkle {
+            0%, 100% { opacity: 0.45; transform: scale(0.9); }
+            50% { opacity: 1; transform: scale(1.1); }
+        }
+        .sparkle-diamond {
+            animation: soft-sparkle 3.6s ease-in-out infinite;
+        }
+
+        /* Interactive delivery point selection states */
+        .delivery-option {
+            transition: all 0.22s ease;
+            cursor: pointer;
+        }
+        .delivery-option:active {
+            transform: scale(0.98);
+        }
+        .pickup-card-selected {
+            background-color: #fdf2da !important;
+            border-color: #c9972b !important;
+            border-width: 2.5px !important;
+            box-shadow: 0 8px 20px -6px rgba(201, 151, 43, 0.35);
+        }
+        .pill-selected {
+            background-color: #cbefd8 !important;
+            border-color: #2e5a36 !important;
+            border-width: 2px !important;
+            box-shadow: 0 4px 12px -4px rgba(46, 90, 54, 0.3);
+        }
+    </style>
+</head>
+<body class="bg-brandCream text-brandRedDark font-body overflow-x-hidden selection:bg-brandRed selection:text-brandCream">
+
+    <!-- Custom Toast Notification -->
+    <div id="toast" class="fixed top-6 left-1/2 -translate-x-1/2 z-50 bg-brandPine text-brandCream px-5 py-3 rounded-full shadow-2xl border-2 border-brandGoldLight font-display text-sm sm:text-base flex items-center gap-2 opacity-0 pointer-events-none transition-all duration-300 -translate-y-4 max-w-[92vw] text-center">
+        <svg class="w-5 h-5 text-brandGoldLight shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path>
+        </svg>
+        <span id="toast-message">¡Listo!</span>
+    </div>
+
+    <!-- ==========================================
+         1. HERO SECTION (Deep Burgundy Red)
+         ========================================== -->
+    <header class="relative bg-brandRed text-brandCream overflow-hidden">
+        <!-- Classic Red-and-Cream Striped Bakery Awning -->
+        <div class="striped-awning w-full relative z-20" aria-hidden="true"></div>
+
+        <!-- Smooth Cream / Icing Drip Wave Beneath the Awning -->
+        <div class="w-full overflow-hidden leading-none -mt-[1px] relative z-10 pointer-events-none" aria-hidden="true">
+            <svg viewBox="0 0 1200 72" preserveAspectRatio="none" class="w-full h-7 sm:h-10 block">
+                <path d="M0,0 L1200,0 L1200,26 C1150,58 1090,62 1030,30 C975,2 925,44 870,56 C810,70 755,26 700,24 C640,22 595,62 535,58 C475,54 425,18 370,28 C315,38 265,68 205,54 C145,40 90,14 40,36 C18,46 6,34 0,26 Z" fill="#fffbf0"></path>
+            </svg>
+        </div>
+
+        <!-- Minimalist Golden Diamond Sparkles (No snowflakes) -->
+        <svg class="sparkle-diamond absolute top-20 left-5 sm:left-14 w-4 h-4 text-brandGoldLight pointer-events-none z-10" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 0L14.5 9.5L24 12L14.5 14.5L12 24L9.5 14.5L0 12L9.5 9.5L12 0Z"/>
+        </svg>
+        <svg class="sparkle-diamond absolute top-28 right-6 sm:right-16 w-5 h-5 text-brandGoldLight pointer-events-none z-10" style="animation-delay: 1.2s;" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 0L14.5 9.5L24 12L14.5 14.5L12 24L9.5 14.5L0 12L9.5 9.5L12 0Z"/>
+        </svg>
+        <svg class="sparkle-diamond absolute top-48 left-8 sm:left-24 w-3 h-3 text-brandGoldLight/90 pointer-events-none z-10" style="animation-delay: 2.1s;" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 0L14.5 9.5L24 12L14.5 14.5L12 24L9.5 14.5L0 12L9.5 9.5L12 0Z"/>
+        </svg>
+        <svg class="sparkle-diamond absolute top-44 right-10 sm:right-28 w-3.5 h-3.5 text-brandGoldLight/90 pointer-events-none z-10" style="animation-delay: 0.7s;" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 0L14.5 9.5L24 12L14.5 14.5L12 24L9.5 14.5L0 12L9.5 9.5L12 0Z"/>
+        </svg>
+
+        <div class="max-w-5xl mx-auto px-4 pt-6 pb-12 sm:pt-8 sm:pb-16 text-center relative z-10">
+            <!-- Golden Script Logo -->
+            <h1 class="font-script text-7xl sm:text-8xl md:text-9xl text-brandGoldLight drop-shadow-[0_3px_10px_rgba(0,0,0,0.28)] leading-none mb-3">
+                Sofi's
+            </h1>
+
+            <!-- Bold White Heading -->
+            <h2 class="font-display font-bold text-3xl sm:text-5xl text-white leading-tight max-w-xl mx-auto">
+                Budines hechos con amor
+            </h2>
+
+            <!-- Golden Freshness Ribbon / Badge -->
+            <div class="mt-4 inline-flex items-center gap-2 bg-gradient-to-r from-[#b8861e] via-[#d9ab3f] to-[#b8861e] text-brandRedDark font-display font-bold text-xs sm:text-sm tracking-wide px-5 py-1.5 rounded-full border border-[#fce69b] shadow-md">
+                <span>✦</span>
+                <span>100% Artesanales &bull; Horneados en el día</span>
+                <span>✦</span>
+            </div>
+
+            <!-- Subtext -->
+            <p class="text-brandCream/95 text-sm sm:text-lg mt-4 max-w-md mx-auto leading-relaxed font-medium">
+                Hechos a mano, húmedos y esponjosos. Elegí tus sabores, armá tu pedido y mandalo directo por WhatsApp.
+            </p>
+
+            <!-- Cream Pill CTA Button -->
+            <div class="mt-7 mb-10">
+                <a href="#catalogo" class="inline-flex items-center gap-2 bg-brandCream text-brandRedDark font-display font-bold text-base sm:text-lg px-8 py-3.5 rounded-full border-2 border-brandGoldLight shadow-[0_8px_20px_rgba(0,0,0,0.25)] hover:bg-brandCreamDark transform hover:scale-105 transition-all duration-200">
+                    <span>Hacer mi pedido</span>
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"></path>
+                    </svg>
+                </a>
+            </div>
+
+            <!-- Infinitely Looping Horizontal Photo Filmstrip Ribbon (All 8 Budines) -->
+            <div id="hero-filmstrip" class="filmstrip-wrapper relative w-full max-w-5xl mx-auto overflow-hidden rounded-3xl bg-black/15 border border-brandGoldLight/40 shadow-2xl py-3" aria-label="Cinta de fotos de budines caseros">
+                <div id="filmstrip-track" class="filmstrip-track gap-3 px-3">
+                    <!-- Populated via JavaScript with 8 square photos duplicated for a seamless loop -->
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- ==========================================
+         2. LISTA DE PRECIOS SECTION
+         ========================================== -->
+    <section id="catalogo" class="bg-brandCream py-12 sm:py-16 px-4">
+        <div class="max-w-3xl mx-auto">
+            <!-- Section Header -->
+            <div class="text-center mb-8 sm:mb-10">
+                <p class="font-script text-5xl sm:text-6xl text-brandRed leading-none">Sofi's</p>
+                <h2 class="font-display font-bold text-3xl sm:text-5xl text-brandRed tracking-wide uppercase mt-1">
+                    LISTA DE PRECIOS
+                </h2>
+                <!-- Pill Badge with Scale Icon -->
+                <div class="mt-4 inline-flex items-center gap-2 bg-brandRed text-brandCream px-6 py-2 rounded-full border-2 border-brandGoldLight shadow-md font-display text-xs sm:text-sm tracking-wider uppercase font-semibold">
+                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v18m-7-7l3-7 3 7a3 3 0 01-6 0zm14 0l-3-7-3 7a3 3 0 006 0zM5 7h14M9 21h6"></path>
+                    </svg>
+                    <span>TODOS PESAN 500 G</span>
+                </div>
+            </div>
+
+            <!-- Product Cards Container -->
+            <div id="catalog-grid" class="grid grid-cols-1 gap-4 sm:gap-5">
+                <!-- Populated by JavaScript -->
+            </div>
+
+            <!-- ==========================================
+                 3. TU PEDIDO ACTUAL (Live Mini-Cart)
+                 ========================================== -->
+            <div id="mini-cart" class="mt-10 bg-white border-2 border-brandRed rounded-3xl p-5 sm:p-6 shadow-lg">
+                <div class="flex items-center justify-between gap-3">
+                    <h3 class="font-display text-xl sm:text-2xl font-bold text-brandRed flex items-center gap-2.5">
+                        <span>Tu pedido actual</span>
+                        <span id="cart-count-badge" class="bg-brandRed text-brandCream text-xs sm:text-sm px-2.5 py-0.5 rounded-full min-w-[1.75rem] text-center">0</span>
+                    </h3>
+                    <button type="button" onclick="clearCart()" id="clear-cart-btn" class="hidden text-xs sm:text-sm font-semibold text-brandRed hover:underline px-2 py-1">
+                        Vaciar
+                    </button>
+                </div>
+
+                <p id="cart-summary-text" class="text-sm sm:text-base text-gray-600 mt-2">
+                    Todavía no agregaste budines. Usá el botón <strong>Comprar</strong> en los sabores que quieras.
+                </p>
+
+                <!-- Cart items list -->
+                <div id="cart-items-list" class="mt-4 space-y-2 hidden"></div>
+
+                <div class="mt-5 pt-4 border-t border-brandRed/15 flex items-center justify-between">
+                    <span class="text-xs sm:text-sm uppercase tracking-wider text-gray-500 font-semibold">TOTAL ESTIMADO</span>
+                    <span id="cart-total" class="font-display text-2xl sm:text-3xl font-bold text-brandRed">$0</span>
+                </div>
+            </div>
+
+            <!-- ==========================================
+                 4. PUNTOS DE ENCUENTRO (Interactive Single-Select)
+                 ========================================== -->
+            <div id="puntos-de-encuentro" class="mt-12 bg-brandCreamCard border border-brandTerracotta rounded-[2rem] p-5 sm:p-8 shadow-sm scroll-mt-6">
+                <!-- Header -->
+                <div class="text-center mb-6">
+                    <div class="inline-flex items-center gap-1.5 bg-[#e6f4ea] text-brandPine border border-[#b8dec3] px-4 py-1.5 rounded-full font-display font-semibold text-xs tracking-wider uppercase mb-3">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a2 2 0 01-2.828 0l-4.243-4.243a8 8 0 1111.314 0z"></path>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                        </svg>
+                        <span>ENTREGAS Y RETIRO</span>
+                    </div>
+                    <h3 class="font-display font-bold text-3xl sm:text-4xl text-brandRed">
+                        Puntos de encuentro
+                    </h3>
+                    <p class="text-sm sm:text-base text-gray-600 mt-2 max-w-md mx-auto leading-relaxed">
+                        ¿Preferís no venir hasta casa? Nos encontramos en cualquiera de estos puntos.
+                    </p>
+                </div>
+
+                <div class="space-y-4">
+                    <!-- Card 1: Retiro en casa -->
+                    <button type="button" id="card-retiro-casa" onclick="selectDeliveryPoint('Retiro en casa: Atenas 2656', this)" aria-pressed="false" class="delivery-option w-full text-left bg-[#fffdf5] border border-[#e6c77a] rounded-3xl p-5 shadow-sm hover:border-brandGold relative focus:outline-none focus:ring-2 focus:ring-brandGold/40">
+                        <span class="check-badge hidden absolute top-4 right-4 w-7 h-7 rounded-full bg-brandGold text-white flex items-center justify-center shadow-sm">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path>
+                            </svg>
+                        </span>
+
+                        <div class="flex items-center gap-3.5 pr-8">
+                            <div class="w-12 h-12 rounded-full bg-[#fef3d6] border border-[#e6c77a]/70 flex items-center justify-center text-brandRed shrink-0">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5.5v-6h-5v6H4a1 1 0 01-1-1v-9.5z"></path>
+                                </svg>
+                            </div>
+                            <div>
+                                <p class="font-display font-bold text-brandRed text-lg sm:text-xl leading-tight">Retiro en casa</p>
+                                <p class="text-xs sm:text-sm text-gray-500 mt-0.5">Coordinamos día y horario</p>
+                            </div>
+                        </div>
+
+                        <div class="mt-4 pt-3 border-t border-[#e6c77a]/40 space-y-2 text-xs sm:text-sm text-gray-700">
+                            <div class="flex items-start gap-2.5">
+                                <svg class="w-4 h-4 text-brandRed shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a2 2 0 01-2.828 0l-4.243-4.243a8 8 0 1111.314 0z"></path>
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                                </svg>
+                                <span>Atenas 2656, entre Andrés Bello y Lavarden</span>
+                            </div>
+                            <div class="flex items-center gap-2.5">
+                                <svg class="w-4 h-4 text-brandRed shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 2m6-2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                </svg>
+                                <span>Pedidos con anticipación de 48 hs</span>
+                            </div>
+                        </div>
+                    </button>
+
+                    <!-- Card 2: Nos encontramos en -->
+                    <div class="bg-[#fffaf8] border border-brandTerracotta rounded-3xl p-5 shadow-sm">
+                        <div class="flex items-center gap-3 mb-4">
+                            <div class="w-10 h-10 rounded-full bg-[#fbeae7] border border-brandTerracotta/70 flex items-center justify-center text-brandRed shrink-0">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 4h10a2 2 0 012 2v8a2 2 0 01-2 2H7a2 2 0 01-2-2V6a2 2 0 012-2zm0 6h10M8 16l-2 4m10-4l2 4m-9-7h.01M15 13h.01"></path>
+                                </svg>
+                            </div>
+                            <h4 class="font-display font-bold text-brandRed text-lg sm:text-xl">Nos encontramos en</h4>
+                        </div>
+
+                        <div class="flex flex-wrap gap-2.5" role="radiogroup" aria-label="Puntos de encuentro disponibles">
+                            <button type="button" onclick="selectDeliveryPoint('Punto de encuentro: Estación de Banfield', this)" aria-pressed="false" class="delivery-option meeting-pill inline-flex items-center gap-2 bg-[#eef8f1] hover:bg-[#dff3e5] border border-[#b8dec3] text-brandPine font-display font-medium text-sm px-3.5 py-2 rounded-full">
+                                <span class="text-sm leading-none">💛</span>
+                                <span>Estación de Banfield</span>
+                                <span class="check-badge hidden text-brandPine font-bold ml-0.5">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>
+                                </span>
+                            </button>
+                            <button type="button" onclick="selectDeliveryPoint('Punto de encuentro: Estación de Lomas', this)" aria-pressed="false" class="delivery-option meeting-pill inline-flex items-center gap-2 bg-[#eef8f1] hover:bg-[#dff3e5] border border-[#b8dec3] text-brandPine font-display font-medium text-sm px-3.5 py-2 rounded-full">
+                                <span class="text-sm leading-none">💛</span>
+                                <span>Estación de Lomas</span>
+                                <span class="check-badge hidden text-brandPine font-bold ml-0.5">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>
+                                </span>
+                            </button>
+                            <button type="button" onclick="selectDeliveryPoint('Punto de encuentro: Estación de Lanús', this)" aria-pressed="false" class="delivery-option meeting-pill inline-flex items-center gap-2 bg-[#eef8f1] hover:bg-[#dff3e5] border border-[#b8dec3] text-brandPine font-display font-medium text-sm px-3.5 py-2 rounded-full">
+                                <span class="text-sm leading-none">💛</span>
+                                <span>Estación de Lanús</span>
+                                <span class="check-badge hidden text-brandPine font-bold ml-0.5">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>
+                                </span>
+                            </button>
+                            <button type="button" onclick="selectDeliveryPoint('Punto de encuentro: Marsella', this)" aria-pressed="false" class="delivery-option meeting-pill inline-flex items-center gap-2 bg-[#eef8f1] hover:bg-[#dff3e5] border border-[#b8dec3] text-brandPine font-display font-medium text-sm px-3.5 py-2 rounded-full">
+                                <span class="text-sm leading-none">💛</span>
+                                <span>Marsella</span>
+                                <span class="check-badge hidden text-brandPine font-bold ml-0.5">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>
+                                </span>
+                            </button>
+                            <button type="button" onclick="selectDeliveryPoint('Punto de encuentro: Parque Villa Albertina', this)" aria-pressed="false" class="delivery-option meeting-pill inline-flex items-center gap-2 bg-[#eef8f1] hover:bg-[#dff3e5] border border-[#b8dec3] text-brandPine font-display font-medium text-sm px-3.5 py-2 rounded-full">
+                                <span class="text-sm leading-none">💛</span>
+                                <span>Parque Villa Albertina</span>
+                                <span class="check-badge hidden text-brandPine font-bold ml-0.5">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>
+                                </span>
+                            </button>
+                            <button type="button" onclick="selectDeliveryPoint('Punto de encuentro: Homero', this)" aria-pressed="false" class="delivery-option meeting-pill inline-flex items-center gap-2 bg-[#eef8f1] hover:bg-[#dff3e5] border border-[#b8dec3] text-brandPine font-display font-medium text-sm px-3.5 py-2 rounded-full">
+                                <span class="text-sm leading-none">💛</span>
+                                <span>Homero</span>
+                                <span class="check-badge hidden text-brandPine font-bold ml-0.5">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>
+                                </span>
+                            </button>
+                            <button type="button" onclick="selectDeliveryPoint('Punto de encuentro: Camino Negro Itatí', this)" aria-pressed="false" class="delivery-option meeting-pill inline-flex items-center gap-2 bg-[#eef8f1] hover:bg-[#dff3e5] border border-[#b8dec3] text-brandPine font-display font-medium text-sm px-3.5 py-2 rounded-full">
+                                <span class="text-sm leading-none">💛</span>
+                                <span>Camino Negro Itatí</span>
+                                <span class="check-badge hidden text-brandPine font-bold ml-0.5">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>
+                                </span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Consult Other Point Box -->
+                <div class="mt-6 text-center bg-white/80 rounded-2xl p-4 border border-brandTerracotta/50">
+                    <p class="text-xs sm:text-sm text-gray-600 mb-3">
+                        Elegís el punto al confirmar el pedido. Si tu zona no aparece, consultanos por WhatsApp.
+                    </p>
+                    <button type="button" onclick="consultPointWhatsApp()" class="inline-flex items-center justify-center gap-2 bg-brandPine hover:bg-green-800 text-white font-display font-bold text-sm px-6 py-2.5 rounded-full shadow transition-colors">
+                        <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24">
+                            <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824zm-3.423-14.416c-6.627 0-12 5.373-12 12s5.373 12 12 12 12-5.373 12-12-5.373-12-12-12zm.029 18.88c-1.161 0-2.305-.292-3.318-.844l-3.677.964.984-3.595c-.607-1.052-.927-2.246-.926-3.468.001-3.825 3.113-6.937 6.937-6.937 1.856.001 3.598.723 4.907 2.034 1.31 1.311 2.031 3.054 2.03 4.908-.001 3.825-3.113 6.938-6.937 6.938z"/>
+                        </svg>
+                        <span>Consultar punto</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==========================================
+         5 & 6. LOS MÁS PEDIDOS + INFO & WHATSAPP
+         (Framed by Checkered Red-and-Cream Borders)
+         ========================================== -->
+    <section id="pedidos" class="checkered-frame py-12 sm:py-16 px-4">
+        <div class="max-w-3xl mx-auto bg-brandCream rounded-[2rem] border-4 border-brandGoldLight shadow-2xl overflow-hidden px-5 py-8 sm:p-10 text-center">
+            <!-- Header -->
+            <p class="font-script text-5xl text-brandRed leading-none">Sofi's</p>
+            <div class="inline-block bg-brandRed text-brandCream font-display font-bold tracking-widest uppercase px-6 py-1.5 rounded-full text-xs sm:text-sm my-3 shadow">
+                ★ LOS MÁS PEDIDOS ★
+            </div>
+            <h3 class="font-display text-3xl sm:text-4xl font-bold text-brandRed leading-tight">
+                Chips de chocolate y banana
+            </h3>
+            <p class="text-sm sm:text-base text-gray-600 mt-2 max-w-md mx-auto leading-relaxed">
+                Los favoritos de la casa: húmedos, esponjosos y con chips de chocolate bien a la vista.
+            </p>
+
+            <!-- Featured Cards -->
+            <div class="mt-7 grid grid-cols-1 sm:grid-cols-2 gap-5 max-w-xl mx-auto">
+                <!-- Featured Card 1: Chips de chocolate -->
+                <div class="bg-[#fffdf7] rounded-3xl p-3.5 border-2 border-brandGoldLight/70 shadow-sm text-left flex flex-col">
+                    <div class="w-full aspect-[4/3] rounded-2xl overflow-hidden bg-brandCreamDark">
+                        <img
+                            src="https://i.postimg.cc/R3q4YNbt/IMG-20261225-WA7833.jpg"
+                            alt="Budín con chips de chocolate"
+                            onerror="this.src='https://placehold.co/600x450/fffbf0/991b1b?text=Chips+de+Chocolate'"
+                            class="w-full h-full object-cover"
+                            loading="lazy"
+                        >
+                    </div>
+                    <h4 class="font-display font-bold text-brandRedDark text-base sm:text-lg mt-3">Budín con chips de chocolate</h4>
+                    <div class="mt-auto pt-3 flex items-center justify-between gap-2">
+                        <span class="inline-block bg-brandRed text-white font-display font-bold text-sm px-3.5 py-1 rounded-full">$3.500</span>
+                        <button type="button" onclick="addToCart(4)" class="bg-brandGold hover:bg-brandGoldHover text-white font-display font-bold text-sm px-4 py-1.5 rounded-full shadow-sm transition-colors">
+                            Comprar
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Featured Card 2: Banana con chips -->
+                <div class="bg-[#fffdf7] rounded-3xl p-3.5 border-2 border-brandGoldLight/70 shadow-sm text-left flex flex-col">
+                    <div class="w-full aspect-[4/3] rounded-2xl overflow-hidden bg-brandCreamDark">
+                        <img
+                            src="https://i.postimg.cc/Z9g4z41F/IMG-20261225-WA2863.jpg"
+                            alt="Budín de banana con chips"
+                            onerror="this.src='https://placehold.co/600x450/fffbf0/991b1b?text=Banana+con+Chips'"
+                            class="w-full h-full object-cover"
+                            loading="lazy"
+                        >
+                    </div>
+                    <h4 class="font-display font-bold text-brandRedDark text-base sm:text-lg mt-3">Budín de banana con chips</h4>
+                    <div class="mt-auto pt-3 flex items-center justify-between gap-2">
+                        <span class="inline-block bg-brandRed text-white font-display font-bold text-sm px-3.5 py-1 rounded-full">$4.500</span>
+                        <button type="button" onclick="addToCart(8)" class="bg-brandGold hover:bg-brandGoldHover text-white font-display font-bold text-sm px-4 py-1.5 rounded-full shadow-sm transition-colors">
+                            Comprar
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Info Cards -->
+            <div class="mt-10 grid grid-cols-1 sm:grid-cols-2 gap-4 text-left max-w-xl mx-auto">
+                <div class="flex items-center gap-3.5 bg-brandCreamCard p-4 rounded-2xl border border-brandTerracotta/60 shadow-sm">
+                    <div class="w-11 h-11 rounded-full bg-[#fef3d6] flex items-center justify-center text-brandRed shrink-0">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <p class="font-display font-bold text-brandRedDark text-sm sm:text-base">Pedidos con anticipación</p>
+                        <p class="text-xs text-gray-600">Reservá con tiempo tu pedido</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-3.5 bg-brandCreamCard p-4 rounded-2xl border border-brandTerracotta/60 shadow-sm">
+                    <div class="w-11 h-11 rounded-full bg-[#fef3d6] flex items-center justify-center text-brandRed shrink-0">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <p class="font-display font-bold text-brandRedDark text-sm sm:text-base">Medios de pago</p>
+                        <p class="text-xs text-gray-600">Efectivo o transferencia</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Alias Pill Badge with Copy Button -->
+            <div class="mt-8 inline-flex flex-col items-center gap-2.5 bg-brandRed text-brandCream px-8 py-5 rounded-[2rem] border-2 border-brandGoldLight shadow-lg">
+                <span class="font-display text-base sm:text-lg tracking-wide">
+                    Alias: <strong class="text-brandGoldLight select-all">Sofi.budines09</strong>
+                </span>
+                <button type="button" onclick="copyText('Sofi.budines09', 'Alias copiado: Sofi.budines09')" class="bg-brandGoldLight text-brandRedDark hover:bg-yellow-300 font-display font-bold text-xs sm:text-sm px-5 py-1.5 rounded-full transition-colors flex items-center gap-1.5 shadow">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+                    </svg>
+                    <span>Copiar alias</span>
+                </button>
+            </div>
+
+            <!-- WhatsApp Checkout -->
+            <div class="mt-8 pt-6 border-t border-brandRed/15">
+                <p class="text-sm sm:text-base text-gray-700 mb-2">
+                    ¿Ya elegiste tus sabores? Mandanos tu pedido directo por WhatsApp:
+                </p>
+                <p id="selected-delivery-indicator" class="text-xs sm:text-sm font-semibold text-brandRed mb-4">
+                    Elegí un punto de entrega o retiro en casa arriba para continuar.
+                </p>
+                <button type="button" onclick="sendWhatsAppOrder()" class="w-full sm:w-auto inline-flex items-center justify-center gap-3 bg-brandPine hover:bg-green-800 text-white font-display font-bold text-lg px-8 py-4 rounded-full shadow-xl border-2 border-brandGoldLight/90 transform hover:scale-105 transition-all duration-200">
+                    <svg class="w-6 h-6 fill-current" viewBox="0 0 24 24">
+                        <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824zm-3.423-14.416c-6.627 0-12 5.373-12 12s5.373 12 12 12 12-5.373 12-12-5.373-12-12-12zm.029 18.88c-1.161 0-2.305-.292-3.318-.844l-3.677.964.984-3.595c-.607-1.052-.927-2.246-.926-3.468.001-3.825 3.113-6.937 6.937-6.937 1.856.001 3.598.723 4.907 2.034 1.31 1.311 2.031 3.054 2.03 4.908-.001 3.825-3.113 6.938-6.937 6.938z"/>
+                    </svg>
+                    <span>Enviar pedido por WhatsApp</span>
+                </button>
+                <p class="text-xs sm:text-sm text-gray-500 mt-3">
+                    WhatsApp: <button type="button" onclick="copyText('+54 9 11 7004-3423', 'Número copiado')" class="font-semibold text-brandRed hover:underline">+54 9 11 7004-3423</button>
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Clean Footer -->
+    <footer class="bg-brandCream text-center py-8 px-4 border-t border-brandTerracotta/50">
+        <p class="font-script text-5xl text-brandRed leading-none">Sofi's</p>
+        <p class="text-xs sm:text-sm text-gray-600 mt-2">Budines caseros &bull; Hechos con dedicación &copy; 2026</p>
+    </footer>
+
+    <!-- Floating WhatsApp Button -->
+    <div class="fixed bottom-5 right-5 z-40">
+        <button type="button" onclick="sendWhatsAppOrder()" aria-label="Enviar pedido por WhatsApp" class="relative bg-brandPine hover:bg-green-800 text-white p-4 rounded-full shadow-2xl border-2 border-brandGoldLight flex items-center justify-center transform hover:scale-105 transition-all">
+            <svg class="w-7 h-7 fill-current" viewBox="0 0 24 24">
+                <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824zm-3.423-14.416c-6.627 0-12 5.373-12 12s5.373 12 12 12 12-5.373 12-12-5.373-12-12-12zm.029 18.88c-1.161 0-2.305-.292-3.318-.844l-3.677.964.984-3.595c-.607-1.052-.927-2.246-.926-3.468.001-3.825 3.113-6.937 6.937-6.937 1.856.001 3.598.723 4.907 2.034 1.31 1.311 2.031 3.054 2.03 4.908-.001 3.825-3.113 6.938-6.937 6.938z"/>
+            </svg>
+            <span id="wa-float-badge" class="hidden absolute -top-1 -right-1 bg-brandRed text-white text-xs font-bold w-6 h-6 rounded-full flex items-center justify-center border border-white">0</span>
+        </button>
+    </div>
+
+    <!-- JavaScript Logic -->
+    <script>
+        // Exact 8 homemade pound cake products mapped 1-to-1 to the uploaded postimg.cc URLs
+        const products = [
+            { id: 1, name: "Budín de vainilla", price: 3000, img: "https://i.postimg.cc/hJhcYf3c/IMG-20261225-WA6439.jpg", fallback: "Vainilla" },
+            { id: 2, name: "Budín de limón", price: 3000, img: "https://i.postimg.cc/xkqnZcFX/IMG-20261225-WA1929.jpg", fallback: "Limon", hasGlazeToggle: true },
+            { id: 3, name: "Budín marmolado", price: 3500, img: "https://i.postimg.cc/rdzMHKYr/IMG-20261225-WA4487.jpg", fallback: "Marmolado" },
+            { id: 4, name: "Budín con chips de chocolate", price: 3500, img: "https://i.postimg.cc/R3q4YNbt/IMG-20261225-WA7833.jpg", fallback: "Chips" },
+            { id: 5, name: "Budín con dulce de leche", price: 3500, img: "https://i.postimg.cc/8FsNYjnW/IMG-20261225-WA0881.jpg", fallback: "DDL" },
+            { id: 6, name: "Budín de chocolate", price: 4000, img: "https://i.postimg.cc/GB9dfHSF/IMG-20261225-WA3957.jpg", fallback: "Chocolate" },
+            { id: 7, name: "Budín de banana", price: 4000, img: "https://i.postimg.cc/SXjkPJtf/IMG-20261225-WA8260.jpg", fallback: "Banana" },
+            { id: 8, name: "Budín de banana con chips", price: 4500, img: "https://i.postimg.cc/Z9g4z41F/IMG-20261225-WA2863.jpg", fallback: "Banana+Chips" }
+        ];
+
+        let cart = {};
+        let lemonGlazeOption = "Con"; // Defaults to "Con"
+        let selectedDeliveryPoint = null;
+
+        function formatARS(amount) {
+            return "$" + amount.toLocaleString("es-AR");
+        }
+
+        // Infinitely looping horizontal filmstrip of all 8 photos in exact order
+        function renderFilmstrip() {
+            const track = document.getElementById("filmstrip-track");
+            if (!track) return;
+            const ordered = [...products];
+            const itemsHtml = ordered.map(p => `
+                <div class="w-40 h-40 sm:w-48 sm:h-48 shrink-0 rounded-2xl overflow-hidden bg-brandCreamDark">
+                    <img
+                        src="${p.img}"
+                        alt="${p.name}"
+                        onerror="this.src='https://placehold.co/400x400/fffbf0/991b1b?text=${p.fallback}'"
+                        class="w-full h-full object-cover"
+                    >
+                </div>
+            `).join("");
+            // Duplicate for seamless infinite loop
+            track.innerHTML = itemsHtml + itemsHtml;
+        }
+
+        // Toggle GLASEADO: Con / Sin on the lemon budín card
+        function setLemonGlaze(option) {
+            lemonGlazeOption = option;
+            const conBtn = document.getElementById("glaze-con-btn");
+            const sinBtn = document.getElementById("glaze-sin-btn");
+            if (!conBtn || !sinBtn) return;
+
+            if (option === "Con") {
+                conBtn.className = "px-3.5 py-1 rounded-full text-xs font-bold transition-colors bg-brandRed text-white";
+                sinBtn.className = "px-3.5 py-1 rounded-full text-xs font-bold transition-colors text-brandRedDark hover:bg-brandCreamDark";
+            } else {
+                sinBtn.className = "px-3.5 py-1 rounded-full text-xs font-bold transition-colors bg-brandRed text-white";
+                conBtn.className = "px-3.5 py-1 rounded-full text-xs font-bold transition-colors text-brandRedDark hover:bg-brandCreamDark";
+            }
+        }
+
+        function renderCatalog() {
+            const grid = document.getElementById("catalog-grid");
+            grid.innerHTML = products.map(p => {
+                const glazeHtml = p.hasGlazeToggle ? `
+                    <div class="mt-2.5 flex items-center gap-2 flex-wrap">
+                        <span class="text-[11px] font-bold tracking-wider uppercase text-gray-500">GLASEADO</span>
+                        <div class="inline-flex items-center bg-white border border-brandTerracotta rounded-full p-0.5 shadow-sm">
+                            <button type="button" id="glaze-con-btn" onclick="setLemonGlaze('Con')" class="px-3.5 py-1 rounded-full text-xs font-bold transition-colors bg-brandRed text-white">Con</button>
+                            <button type="button" id="glaze-sin-btn" onclick="setLemonGlaze('Sin')" class="px-3.5 py-1 rounded-full text-xs font-bold transition-colors text-brandRedDark hover:bg-brandCreamDark">Sin</button>
+                        </div>
+                    </div>
+                ` : "";
+
+                return `
+                    <div class="cake-card bg-brandCreamCard border border-brandTerracotta rounded-3xl p-4 flex items-center gap-4 shadow-sm">
+                        <div class="w-24 h-24 sm:w-28 sm:h-28 shrink-0 rounded-2xl overflow-hidden bg-brandCreamDark border border-white shadow-sm">
+                            <img
+                                src="${p.img}"
+                                alt="${p.name}"
+                                onerror="this.src='https://placehold.co/300x300/fffbf0/991b1b?text=${p.fallback}'"
+                                class="w-full h-full object-cover"
+                                loading="lazy"
+                            >
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-start gap-1.5">
+                                <span class="text-brandRed text-sm leading-tight mt-0.5">♥</span>
+                                <h3 class="font-display font-semibold text-brandRedDark text-base sm:text-lg leading-snug">
+                                    ${p.name}
+                                </h3>
+                            </div>
+                            ${glazeHtml}
+                            <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
+                                <span class="inline-block bg-brandRed text-white font-display font-bold text-sm sm:text-base px-4 py-1 rounded-full shadow-sm">
+                                    ${formatARS(p.price)}
+                                </span>
+                                <button type="button" onclick="addToCart(${p.id})" class="bg-brandGold hover:bg-brandGoldHover text-white font-display font-bold text-sm px-5 py-1.5 rounded-full transition-colors shadow-sm">
+                                    Comprar
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        function addToCart(id) {
+            const prod = products.find(p => p.id === id);
+            if (!prod) return;
+
+            let cartKey = String(id);
+            let displayName = prod.name;
+
+            if (prod.id === 2) {
+                const suffix = lemonGlazeOption === "Con" ? "Con glaseado" : "Sin glaseado";
+                cartKey = `limon-${lemonGlazeOption.toLowerCase()}`;
+                displayName = `${prod.name} (${suffix})`;
+            }
+
+            if (!cart[cartKey]) {
+                cart[cartKey] = {
+                    key: cartKey,
+                    name: displayName,
+                    price: prod.price,
+                    qty: 0
+                };
+            }
+            cart[cartKey].qty += 1;
+
+            updateCartUI();
+            showToast("Agregado: " + displayName);
+        }
+
+        function changeCartQty(cartKey, delta) {
+            if (!cart[cartKey]) return;
+            cart[cartKey].qty += delta;
+            if (cart[cartKey].qty <= 0) {
+                delete cart[cartKey];
+            }
+            updateCartUI();
+        }
+
+        function removeFromCart(cartKey) {
+            if (!cart[cartKey]) return;
+            delete cart[cartKey];
+            updateCartUI();
+        }
+
+        function clearCart() {
+            cart = {};
+            updateCartUI();
+            showToast("Pedido vaciado");
+        }
+
+        function updateCartUI() {
+            const items = Object.values(cart);
+            let totalQty = 0;
+            let totalPrice = 0;
+
+            items.forEach(item => {
+                totalQty += item.qty;
+                totalPrice += item.price * item.qty;
+            });
+
+            document.getElementById("cart-count-badge").textContent = totalQty;
+            document.getElementById("cart-total").textContent = formatARS(totalPrice);
+
+            const floatBadge = document.getElementById("wa-float-badge");
+            if (totalQty > 0) {
+                floatBadge.textContent = totalQty;
+                floatBadge.classList.remove("hidden");
+            } else {
+                floatBadge.classList.add("hidden");
+            }
+
+            const summaryText = document.getElementById("cart-summary-text");
+            const clearBtn = document.getElementById("clear-cart-btn");
+            const listEl = document.getElementById("cart-items-list");
+
+            if (items.length === 0) {
+                summaryText.innerHTML = 'Todavía no agregaste budines. Usá el botón <strong>Comprar</strong> en los sabores que quieras.';
+                clearBtn.classList.add("hidden");
+                listEl.classList.add("hidden");
+                listEl.innerHTML = "";
+            } else {
+                summaryText.textContent = "¡Excelente elección! Revisá tu pedido:";
+                clearBtn.classList.remove("hidden");
+                listEl.classList.remove("hidden");
+                listEl.innerHTML = items.map(item => `
+                    <div class="flex items-center justify-between gap-2 bg-brandCreamCard border border-brandTerracotta/60 rounded-2xl px-3.5 py-2 text-sm">
+                        <div class="min-w-0">
+                            <p class="font-semibold text-brandRedDark truncate">${item.name}</p>
+                            <p class="text-xs text-gray-500">${formatARS(item.price)} c/u</p>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <button type="button" onclick="changeCartQty('${item.key}', -1)" class="w-7 h-7 rounded-full bg-white border border-brandTerracotta text-brandRed font-bold flex items-center justify-center hover:bg-brandRed hover:text-white transition-colors" aria-label="Restar uno">-</button>
+                            <span class="font-display font-bold text-brandRedDark w-5 text-center">${item.qty}</span>
+                            <button type="button" onclick="changeCartQty('${item.key}', 1)" class="w-7 h-7 rounded-full bg-white border border-brandTerracotta text-brandRed font-bold flex items-center justify-center hover:bg-brandRed hover:text-white transition-colors" aria-label="Sumar uno">+</button>
+                            <button type="button" onclick="removeFromCart('${item.key}')" class="text-brandRed font-bold text-lg px-1 hover:scale-110 transition-transform" aria-label="Quitar">&times;</button>
+                        </div>
+                    </div>
+                `).join("");
+            }
+        }
+
+        function selectDeliveryPoint(pointLabel, el) {
+            selectedDeliveryPoint = pointLabel;
+
+            const allOptions = document.querySelectorAll(".delivery-option");
+            allOptions.forEach(opt => {
+                opt.setAttribute("aria-pressed", "false");
+                opt.classList.remove("pickup-card-selected", "pill-selected");
+                const badge = opt.querySelector(".check-badge");
+                if (badge) badge.classList.add("hidden");
+            });
+
+            if (el) {
+                el.setAttribute("aria-pressed", "true");
+                if (el.id === "card-retiro-casa") {
+                    el.classList.add("pickup-card-selected");
+                } else {
+                    el.classList.add("pill-selected");
+                }
+                const badge = el.querySelector(".check-badge");
+                if (badge) badge.classList.remove("hidden");
+            }
+
+            const indicator = document.getElementById("selected-delivery-indicator");
+            if (indicator) {
+                indicator.textContent = "Seleccionado: " + pointLabel + " ✓";
+                indicator.classList.remove("text-brandRed");
+                indicator.classList.add("text-brandPine");
+            }
+
+            showToast(pointLabel);
+        }
+
+        function consultPointWhatsApp() {
+            const phone = "5491170043423";
+            const msg = "¡Hola Sofi! Quería consultar por otro punto de encuentro para retirar un pedido de budines.";
+            window.open("https://wa.me/" + phone + "?text=" + encodeURIComponent(msg), "_blank");
+        }
+
+        function sendWhatsAppOrder() {
+            const items = Object.values(cart);
+            if (items.length === 0) {
+                showToast("Primero agregá al menos un budín a tu pedido 😊");
+                const catalog = document.getElementById("catalogo");
+                if (catalog) catalog.scrollIntoView({ behavior: "smooth", block: "start" });
+                return;
+            }
+
+            if (!selectedDeliveryPoint) {
+                showToast("Primero elegí un punto de entrega o retiro en casa 😊");
+                const section = document.getElementById("puntos-de-encuentro");
+                if (section) section.scrollIntoView({ behavior: "smooth", block: "center" });
+                return;
+            }
+
+            const phone = "5491170043423";
+            let message = "¡Hola Sofi! Quiero hacer un pedido de budines caseros:";
+            let total = 0;
+
+            items.forEach(item => {
+                const sub = item.price * item.qty;
+                total += sub;
+                message += "\n- " + item.qty + "x " + item.name + " - " + formatARS(sub);
+            });
+
+            message += "\nTotal estimado: " + formatARS(total);
+            message += "\n" + selectedDeliveryPoint;
+
+            const url = "https://wa.me/" + phone + "?text=" + encodeURIComponent(message);
+            window.open(url, "_blank");
+        }
+
+        function copyText(text, successMsg) {
+            const input = document.createElement("textarea");
+            input.value = text;
+            document.body.appendChild(input);
+            input.select();
+            try {
+                document.execCommand("copy");
+                showToast(successMsg);
+            } catch (e) {
+                showToast("No se pudo copiar");
+            }
+            document.body.removeChild(input);
+        }
+
+        let toastTimer;
+        function showToast(msg) {
+            const toast = document.getElementById("toast");
+            const msgEl = document.getElementById("toast-message");
+            msgEl.textContent = msg;
+            toast.classList.remove("opacity-0", "pointer-events-none", "-translate-y-4");
+            toast.classList.add("opacity-100", "translate-y-0");
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add("opacity-0", "pointer-events-none", "-translate-y-4");
+                toast.classList.remove("opacity-100", "translate-y-0");
+            }, 2600);
+        }
+
+        window.onload = function () {
+            renderFilmstrip();
+            renderCatalog();
+        };
+    </script>
+</body>
+</html>
